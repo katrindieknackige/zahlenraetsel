@@ -285,6 +285,8 @@ function newRec(date){return{date,startIso:new Date().toISOString(),endIso:'',se
 // Jeder Eintrag hat eine feste ID bzw. Schluessel (Teilnehmer-ID, Datum), der Server darf ihn mehrfach erhalten.
 let outbox=[]; try{outbox=JSON.parse(LS.get(PRE+'outbox')||'[]')}catch(e){}
 const sync={ok:0,err:0,last:'-',busy:false,timer:null};
+// Genau den gesendeten Eintrag entfernen. Wurde er waehrend des Sendens durch einen neueren Stand ersetzt, bleibt der neue im Korb.
+const drop=it=>{const i=outbox.indexOf(it); if(i>=0) outbox.splice(i,1)};
 const persistOutbox=()=>LS.set(PRE+'outbox',JSON.stringify(outbox));
 // Tabellen-Modus (sheetUrl): nur Rätselstaende gehen als einfache Textanfrage an ein Google-Apps-Script, das sie in eine Tabelle schreibt.
 const SHEET=CFG.sheetUrl||null;
@@ -308,12 +310,12 @@ async function flush(){
       const res=await sendReq(it);
       if(SHEET){   // Google antwortet mit {"ok":true}; alles andere gilt als nicht angekommen (nach 20 Versuchen wird der Eintrag verworfen)
         const j=await res.json().catch(()=>null);
-        if(!j||!j.ok){ it.tries=(it.tries||0)+1; if(it.tries>=20){outbox.shift(); sync.err++} persistOutbox(); throw new Error('Tabelle antwortet nicht') }
-        outbox.shift(); persistOutbox(); sync.ok++; continue;
+        if(!j||!j.ok){ it.tries=(it.tries||0)+1; if(it.tries>=20){drop(it); sync.err++} persistOutbox(); throw new Error('Tabelle antwortet nicht') }
+        drop(it); persistOutbox(); sync.ok++; continue;
       }
       if(res.status===401||res.status===403){blockPage(); throw new Error('Einladung ungueltig')}
       if(res.status>=500||res.status===429) throw new Error('HTTP '+res.status);
-      outbox.shift(); persistOutbox(); res.ok?sync.ok++:sync.err++;   // 4xx: Eintrag verwerfen, Fehler zaehlen
+      drop(it); persistOutbox(); res.ok?sync.ok++:sync.err++;   // 4xx: Eintrag verwerfen, Fehler zaehlen
     }
     sync.last='ok';
   }catch(e){ sync.last='Fehler, neuer Versuch folgt' }
@@ -380,6 +382,7 @@ function enterGame(){
   startPuzzle(d);
 }
 function startPuzzle(d){
+  if(rec&&dirty) pushRec();   // letzten Stand des bisherigen Rätsels noch senden, bevor das nächste übernimmt
   data.cur=d; const neu=!data.recs[d]; rec=data.recs[d]||(data.recs[d]=newRec(d)); sel='A'; marks={}; notesMode=false; peek=false;
   document.getElementById('endView').hidden=true; document.getElementById('gameView').hidden=false;
   closeCal(); closeDlg(); msg(''); buildBoard();
