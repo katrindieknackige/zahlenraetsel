@@ -1,0 +1,638 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahlen, bitte! Testseite Jänner 2027</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout wie im Spiel: Kopf, Timer + Buttons, Ring mit 3x3-Feldern, Modus-Reiter, Ziffernblock 5x2 */
+:root{
+  --bg:#fcfbfc; --surface:#ffffff; --fg:#1d1b20; --muted:#6e6a72; --line:#e3d6e2;
+  --accent:#a1339b; --accent-soft:#f6e3f4; --accent-line:#d9a8d5; --dark:#4b4e56; --on-dark:#ffffff;
+  --good:#1f8a4c; --good-soft:#e1f4e8; --bad:#c2333b; --bad-soft:#fbe5e6;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17151a; --surface:#211e25; --fg:#efecf1; --muted:#a8a2ad; --line:#3b3440;
+  --accent:#e58fdc; --accent-soft:#3a2238; --accent-line:#7c4a77; --dark:#d9d6de; --on-dark:#17151a;
+  --good:#5cc98a; --good-soft:#1b3326; --bad:#ff7a80; --bad-soft:#3d1e22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17151a; --surface:#211e25; --fg:#efecf1; --muted:#a8a2ad; --line:#3b3440;
+  --accent:#e58fdc; --accent-soft:#3a2238; --accent-line:#7c4a77; --dark:#d9d6de; --on-dark:#17151a;
+  --good:#5cc98a; --good-soft:#1b3326; --bad:#ff7a80; --bad-soft:#3d1e22; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:420px;margin:0 auto;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+.head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+.head b{font-size:1.05rem}
+.head span{color:var(--muted);font-size:.85rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{flex:1;min-width:0;font:inherit;font-size:.85rem;font-weight:600;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;text-align:left}
+.tab small{display:block;font-weight:400;color:var(--muted)}
+.tab[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.top{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center}
+.timer{grid-row:1/3;font-variant-numeric:tabular-nums;color:var(--muted);font-size:1rem;padding-left:24px}
+.btn{font:inherit;font-weight:500;font-size:1.05rem;padding:11px 14px;border-radius:6px;cursor:pointer;border:2px solid var(--fg);background:var(--surface);color:var(--fg);display:flex;align-items:center;justify-content:center;gap:10px}
+.btn.dark{background:var(--dark);border-color:var(--dark);color:var(--on-dark)}
+.btn:disabled{opacity:.45;cursor:default}
+.bulbs{color:var(--accent);letter-spacing:-1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Ring */
+.ringbox{position:relative;width:100%;max-width:380px;aspect-ratio:1;margin:4px auto 0}
+.ring{position:absolute;inset:3%;border-radius:50%;border:1.5px solid var(--accent-line)}
+.ring::before{content:"";position:absolute;inset:-1px;border-radius:50%;
+  background:repeating-conic-gradient(var(--accent-line) 0 .35deg,transparent .35deg 2.5deg);
+  -webkit-mask:radial-gradient(circle,transparent calc(70.7% - 9px),#000 calc(70.7% - 8px));mask:radial-gradient(circle,transparent calc(70.7% - 9px),#000 calc(70.7% - 8px))}
+.board{position:absolute;inset:0;display:grid;
+  grid-template-columns:1fr var(--c) var(--o) var(--c) var(--o) var(--c) 1fr;
+  grid-template-rows:1fr var(--c) var(--o) var(--c) var(--o) var(--c) 1fr;
+  --c:clamp(42px,13vw,56px); --o:clamp(22px,7vw,30px);
+  align-items:center;justify-items:center;padding:7%}
+.cell{width:var(--c);height:var(--c);border-radius:4px;border:1.5px solid var(--accent);background:var(--surface);color:var(--accent);font:inherit;font-size:1.55rem;font-weight:500;display:grid;place-items:center;cursor:pointer;padding:0;position:relative}
+.cell.sel{box-shadow:0 0 0 4px var(--accent-soft),0 0 14px 2px var(--accent-line)}
+.cell.dup .v{color:var(--bad)}
+.cell.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.cell.right{background:var(--good-soft);border-color:var(--good)}
+.cell.hint .v{font-weight:700}
+.tri{position:absolute;width:0;height:0;border:6px solid transparent;pointer-events:none}
+.tri.r{left:100%;top:50%;margin-top:-6px;border-left-color:var(--accent);border-right-width:0}
+.tri.l{right:100%;top:50%;margin-top:-6px;border-right-color:var(--accent);border-left-width:0}
+.tri.u{bottom:100%;left:50%;margin-left:-6px;border-bottom-color:var(--accent);border-top-width:0}
+.tri.d{top:100%;left:50%;margin-left:-6px;border-top-color:var(--accent);border-bottom-width:0}
+.notes{position:absolute;inset:3px;display:grid;grid-template-columns:repeat(3,1fr);font-size:.55rem;font-weight:500;color:var(--muted);line-height:1}
+.notes span{display:grid;place-items:center}
+.op{font-size:1.25rem;color:var(--fg);font-weight:400;line-height:1}
+.tgt{font-size:1.3rem;color:var(--fg);display:flex;align-items:center;gap:6px;line-height:1.1;background:var(--bg);padding:2px 3px;white-space:nowrap}
+.tgt.col{flex-direction:column;gap:2px}
+.tgt.ok b{color:var(--good)}
+.tgt b{font-weight:500}
+.tgt small{font-size:.7rem;color:var(--muted)}
+.tgt.top{align-self:end} .tgt.bot{align-self:start} .tgt.lft{justify-self:end} .tgt.rgt{justify-self:start}
+
+.mode{display:flex;justify-content:center;gap:48px}
+.mode button{font:inherit;font-size:1.05rem;font-weight:500;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:4px 2px;border-bottom:2px solid transparent}
+.mode button[aria-pressed="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.key{font:inherit;font-size:1.6rem;font-weight:400;height:50px;border-radius:4px;border:1px solid var(--accent-line);background:var(--surface);color:var(--accent);cursor:pointer}
+.key.used{border:2px solid var(--accent)}
+.key.del{background:var(--accent);border-color:var(--accent);color:var(--surface);font-size:1.2rem}
+.msg{min-height:1.4em;margin:0;font-weight:600;text-align:center}
+.msg.good{color:var(--good)} .msg.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600}
+details ol{padding-left:1.2em;margin:.5em 0 0}
+details li{margin-bottom:.4em}
+.rules{color:var(--muted);font-size:.85rem;margin:0}
+.chk{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.85rem}
+.nav{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:stretch}
+.nav select{font:inherit;font-weight:600;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);min-width:0}
+.nav button{font:inherit;font-size:1.1rem;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.nav button:disabled{opacity:.4;cursor:default}
+.info{margin:0;color:var(--muted);font-size:.85rem;text-align:center}
+.row{display:flex;gap:8px}
+.row .btn{flex:1;font-size:.9rem;padding:8px 10px}
+.sol{font-variant-numeric:tabular-nums;margin:0;font-size:.9rem}
+
+.start{min-height:80vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.start h1{font-size:2.2rem;margin:0;line-height:1.1;color:var(--accent);user-select:none}
+.start .sub{margin:0 0 10px;color:var(--muted);font-size:1.05rem}
+.start label{font-weight:600}
+.start input[type=text]{font:inherit;font-size:1.1rem;padding:12px 14px;border-radius:8px;border:1.5px solid var(--accent-line);background:var(--surface);color:var(--fg);width:100%;box-sizing:border-box}
+.start input[type=text]:focus-visible{outline:2px solid var(--accent);border-color:var(--accent)}
+.calwrap{position:relative}
+.calbtn{width:100%;font:inherit;font-weight:600;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.cal{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px 14px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.cal[hidden]{display:none}
+.calsel{display:grid;grid-template-columns:5.5em 1fr;gap:12px;margin-bottom:16px}
+.calsel select{font:inherit;font-size:1rem;padding:11px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);opacity:1}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 6px;justify-items:center}
+.cd{width:100%}
+.cgrid i{font-style:normal;color:var(--fg);font-size:.95rem;text-align:center;padding-bottom:4px}
+.cd{display:flex;flex-direction:column;align-items:center;gap:3px}
+.cd span{font-size:.9rem;color:var(--muted);line-height:1}
+.cday{width:100%;max-width:50px;aspect-ratio:1/1;border-radius:4px;border:1.5px solid var(--line);background:var(--surface);color:var(--on-dark);cursor:pointer;display:grid;place-items:center;padding:0;position:relative}
+.cday svg{width:24px;height:24px}
+.cday.open{background:var(--surface);border-color:var(--line)}
+.cday.begun{background:var(--dark);border-color:var(--dark)}
+.cday.ok{background:var(--accent);border-color:var(--accent)}
+.cday.gu{background:var(--surface);border-color:var(--line);color:var(--muted)}
+.cday.cur{box-shadow:0 0 0 3px var(--accent-soft),0 0 0 4.5px var(--accent)}
+.cd.curd span{color:var(--accent);font-weight:700}
+.cday:disabled{cursor:default}
+.calnote{margin:12px 0 0;color:var(--muted);font-size:.78rem;text-align:center}
+.intro{margin:0;color:var(--muted);font-size:.9rem}
+.overlay{position:fixed;inset:0;background:rgba(20,15,25,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.overlay[hidden]{display:none}
+.dialog{background:var(--surface);color:var(--fg);width:100%;max-width:440px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px 22px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+@media(min-width:520px){.overlay{align-items:center}.dialog{border-radius:16px}}
+.dialog h2{margin:0;font-size:1.1rem}
+.dialog .row .btn{font-size:.95rem}
+.stat{margin:0;color:var(--muted);font-size:.85rem}
+.event{border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:10px;padding:12px 16px}
+.event small{display:block;color:var(--accent);font-weight:700;letter-spacing:.02em;margin-bottom:4px}
+.event p{margin:0;font-size:1.05rem}
+.q b{display:block;font-size:.95rem;margin-bottom:6px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.chip{font:inherit;font-size:1rem;padding:9px 0;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;text-align:center}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.75rem;margin-top:3px}
+.linkbtn{font:inherit;font-size:.9rem;background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;padding:4px;align-self:center}
+.peekbar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px 16px;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center}
+.peekbar[hidden]{display:none}
+.admin{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.admin textarea{width:100%;min-height:7em;font:12px/1.3 ui-monospace,Consolas,monospace;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-sizing:border-box}
+.endv{min-height:60vh;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center}
+.endv h2{color:var(--accent);margin:0}
+[hidden]{display:none!important}
+</style>
+
+<div class="wrap">
+  <section id="startView">
+    <div class="start">
+      <h1 id="bigTitle">Zahlen, bitte!</h1>
+      <p class="sub">Testseite für eine verbesserte Rätselerfahrung</p>
+      <label for="nameIn">Dein Name oder Spitzname:</label>
+      <input type="text" id="nameIn" maxlength="30" autocomplete="off" autocapitalize="words">
+      <button class="btn dark" id="go" disabled>Los!</button>
+      <details class="admin" id="admin" hidden>
+        <summary>Für die Testleitung: Ergebnisse</summary>
+        <p class="stat" style="margin:.5em 0">CSV mit allen Antworten dieses Browsers (alle Namen), unabhängig vom Server.</p>
+        <p class="stat" id="syncInfo" style="margin:.5em 0"></p>
+        <button class="btn" id="syncNow" style="font-size:.9rem;padding:8px 10px;margin-bottom:8px">Jetzt an den Server senden</button>
+        <div class="row"><button class="btn" id="exCopy">CSV kopieren</button><button class="btn" id="exDl">CSV herunterladen</button></div>
+        <textarea id="exTxt" readonly hidden></textarea>
+      </details>
+    </div>
+  </section>
+
+  <section id="gameView" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div class="head"><b>Zahlen, bitte!</b><span id="who"></span></div>
+    <div class="calwrap">
+      <button class="calbtn" id="calBtn" aria-haspopup="true" aria-expanded="false"><span id="calLabel"></span><span aria-hidden="true">▾</span></button>
+      <div class="cal" id="cal" hidden></div>
+    </div>
+    <p class="info" id="internInfo" hidden></p>
+    <p class="intro">Setze die Ziffern 1 bis 9 so ein, dass alle vier Rechnungen stimmen (Punkt vor Strich, jede Ziffer höchstens einmal, eine bleibt übrig).</p>
+
+    <div class="top">
+      <span class="timer" id="timer">00:00</span>
+      <button class="btn" id="hint"><span class="bulbs" id="hints">💡💡💡</span> Hinweis</button>
+      <button class="btn dark" id="check">Eingaben prüfen</button>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+
+    <div class="ringbox">
+      <div class="ring" aria-hidden="true"></div>
+      <div class="board" id="board" aria-label="Spielfeld"></div>
+    </div>
+
+    <div class="mode" role="group" aria-label="Eingabemodus">
+      <button id="mNormal" aria-pressed="true">Normal</button>
+      <button id="mNotes" aria-pressed="false">Notizen</button>
+    </div>
+    <div class="pad" id="pad"></div>
+
+    <div class="row">
+      <button class="btn" id="reset">Neu starten</button>
+      <button class="btn" id="giveup">Aufgeben und Lösung anzeigen</button>
+    </div>
+  </section>
+
+  <section id="blockView" hidden>
+    <div class="start">
+      <h1>Zahlen, bitte!</h1>
+      <p class="sub">Diese Seite ist nur mit Einladungslink erreichbar.</p>
+    </div>
+  </section>
+
+  <section id="endView" class="endv" hidden>
+    <h2>Geschafft, danke!</h2>
+    <p>Du hast alle 31 Rätsel des Jänners gespielt.</p>
+    <button class="btn" id="viewAll">Rätsel und Ereignisse ansehen</button>
+  </section>
+</div>
+
+<div class="overlay" id="ov" hidden><div class="dialog" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="peekbar" id="peekBar" hidden><button class="btn dark" id="peekBack">Weiter zu den Fragen</button></div>
+<script>window.ZB_CONFIG={"apiBase": null, "testId": "jaenner-2027", "clientVersion": "2.2", "puzzleSet": "025ee22c56e1", "sheetUrl": "https://script.google.com/macros/s/AKfycbwNHlZf-OhcwksxBxDWdhr891Gmx6eUJKFbRJTCadrDzvU1R8rrJ6_IM3iN4vxTyBUq_A/exec"};</script>
+<script>
+const ROWS=["2027-01-01,9,-,7,-,1,1,1,x,4,-,3,1,3,+,2,x,8,19,8,x,6,+,9,57", "2027-01-02,8,x,1,-,6,2,6,+,2,-,7,1,7,x,3,-,4,17,4,+,9,x,8,76", "2027-01-03,5,x,2,-,7,3,7,+,3,-,9,1,9,+,6,:,1,15,1,+,4,x,5,21", "2027-01-04,9,-,5,x,1,4,1,x,7,-,6,1,6,+,8,-,2,12,2,x,3,x,9,54", "2027-01-05,3,+,2,x,1,5,1,x,5,-,4,1,4,x,7,-,9,19,9,+,8,-,3,14", "2027-01-06,5,x,2,-,4,6,4,+,3,-,6,1,6,+,9,:,1,15,1,x,8,x,5,40", "2027-01-07,6,x,2,-,5,7,5,-,4,x,1,1,1,+,9,+,8,18,8,x,7,+,6,62", "2027-01-08,3,+,5,x,1,8,1,x,9,-,8,1,8,+,2,+,7,17,7,x,6,+,3,45", "2027-01-09,3,+,4,+,2,9,2,x,5,-,9,1,9,+,6,:,1,15,1,+,7,x,3,22", "2027-01-10,3,+,1,x,7,10,7,-,2,-,4,1,4,x,5,-,6,14,6,+,8,x,3,30", "2027-01-11,5,+,2,+,4,11,4,-,1,x,3,1,3,x,9,-,8,19,8,x,6,+,5,53", "2027-01-12,5,+,6,+,1,12,1,x,4,-,3,1,3,+,7,x,2,17,2,x,8,x,5,80", "2027-01-13,4,x,5,-,7,13,7,+,3,-,9,1,9,x,1,x,2,18,2,+,8,x,4,34", "2027-01-14,6,+,4,x,2,14,2,x,5,-,9,1,9,+,7,+,3,19,3,x,8,-,6,18", "2027-01-15,1,x,3,x,5,15,5,x,2,-,9,1,9,+,4,+,7,20,7,-,6,:,1,1", "2027-01-16,4,+,5,+,7,16,7,-,6,x,1,1,1,x,9,x,2,18,2,x,8,x,4,64", "2027-01-17,5,+,6,x,2,17,2,x,4,-,7,1,7,x,3,-,8,13,8,x,9,+,5,77", "2027-01-18,6,+,7,+,5,18,5,-,1,x,4,1,4,x,9,:,2,18,2,x,3,-,6,0", "2027-01-19,5,+,2,x,7,19,7,x,1,-,6,1,6,+,4,+,8,18,8,+,9,x,5,53", "2027-01-20,6,x,2,+,8,20,8,-,7,x,1,1,1,x,5,x,4,20,4,+,3,+,6,13", "2027-01-21,3,x,7,x,1,21,1,x,9,-,8,1,8,+,5,+,6,19,6,x,4,:,3,8", "2027-01-22,7,+,3,x,5,22,5,x,2,-,9,1,9,x,8,:,4,18,4,x,6,+,7,31", "2027-01-23,3,+,5,x,4,23,4,+,6,-,9,1,9,:,1,+,8,17,8,x,2,+,3,19", "2027-01-24,9,+,8,+,7,24,7,x,1,-,6,1,6,+,4,x,3,18,3,+,5,x,9,48", "2027-01-25,9,x,2,+,7,25,7,-,1,x,6,1,6,+,8,+,5,19,5,x,3,+,9,24", "2027-01-26,8,+,3,x,6,26,6,-,1,x,5,1,5,+,4,+,9,18,9,x,7,+,8,71", "2027-01-27,1,x,3,x,9,27,9,-,6,-,2,1,2,x,5,+,7,17,7,x,8,:,1,56", "2027-01-28,8,+,5,x,4,28,4,-,1,x,3,1,3,+,6,+,9,18,9,x,2,-,8,10", "2027-01-29,8,+,3,x,7,29,7,-,1,x,6,1,6,+,9,+,4,19,4,x,2,x,8,64", "2027-01-30,5,x,3,x,2,30,2,x,4,-,7,1,7,:,1,+,9,16,9,+,8,x,5,49", "2027-01-31,4,x,7,+,3,31,3,-,1,x,2,1,2,+,8,+,9,19,9,x,6,+,4,58"];
+const INFO={"2027-01-01": {"wt": "Fr", "kl": "leicht", "jahr": "1.1.1957", "y": 1957, "ev": "Österreich startet die regelmäßige Ausstrahlung von Fernsehprogramm.", "ecke": "E"}, "2027-01-02": {"wt": "Sa", "kl": "leicht", "jahr": "2.1.1776", "y": 1776, "ev": "Kaiserin Maria Theresia schafft in Österreich die Folter ab.", "ecke": "C"}, "2027-01-03": {"wt": "So", "kl": "leicht", "jahr": "3.1.1521", "y": 1521, "ev": "Papst Leo X. verhängt mit der Bulle „Decet Romanum Pontificem“ den Kirchenbann über Martin Luther.", "ecke": "A"}, "2027-01-04": {"wt": "Mo", "kl": "knifflig", "jahr": "4.1.1254", "y": 1254, "ev": "Der flämische Reisende Wilhelm von Rubruk wird vom Großkhan der Mongolen empfangen.", "ecke": "E"}, "2027-01-05": {"wt": "Di", "kl": "mittel", "jahr": "5.1.1914", "y": 1914, "ev": "Henry Ford kündigt in seinen Werken den Achtstundentag an.", "ecke": "C"}, "2027-01-06": {"wt": "Mi", "kl": "leicht", "jahr": "6.1.1540", "y": 1540, "ev": "Englands König Heinrich VIII. heiratet seine vierte Frau, Anna von Kleve.", "ecke": "A"}, "2027-01-07": {"wt": "Do", "kl": "knifflig", "jahr": "7.1.1862", "y": 1862, "ev": "Johann Nestroys Posse „Frühere Verhältnisse“ wird im Wiener Quai-Theater uraufgeführt.", "ecke": "E"}, "2027-01-08": {"wt": "Fr", "kl": "leicht", "jahr": "8.1.1745", "y": 1745, "ev": "Österreich, Großbritannien, die Niederlande und Sachsen schließen eine Quadrupelallianz gegen Preußen.", "ecke": "C"}, "2027-01-09": {"wt": "Sa", "kl": "leicht", "jahr": "9.1.1522", "y": 1522, "ev": "Adrian von Utrecht wird als Hadrian VI. zum Papst gewählt.", "ecke": "A"}, "2027-01-10": {"wt": "So", "kl": "leicht", "jahr": "10.1.1430", "y": 1430, "ev": "Philipp der Gute von Burgund stiftet den Orden vom Goldenen Vlies, später Hausorden der Habsburger.", "ecke": "G"}, "2027-01-11": {"wt": "Mo", "kl": "mittel", "jahr": "11.1.1953", "y": 1953, "ev": "Der Österreicher Sepp Bradl gewinnt die erste Vierschanzentournee.", "ecke": "E"}, "2027-01-12": {"wt": "Di", "kl": "mittel", "jahr": "12.1.1780", "y": 1780, "ev": "Salomon Gessner gibt die erste Ausgabe der „Zürcher Zeitung“ heraus, der späteren NZZ.", "ecke": "C"}, "2027-01-13": {"wt": "Mi", "kl": "mittel", "jahr": "13.1.1834", "y": 1834, "ev": "Conradin Kreutzers Oper „Das Nachtlager in Granada“ wird in Wien uraufgeführt.", "ecke": "A"}, "2027-01-14": {"wt": "Do", "kl": "knifflig", "jahr": "14.1.1918", "y": 1918, "ev": "Arbeiter in Wiener Neustadt streiken gegen die halbierte Mehlration, der Jännerstreik weitet sich aus.", "ecke": "E"}, "2027-01-15": {"wt": "Fr", "kl": "mittel", "jahr": "15.1.2001", "y": 2001, "ev": "Jimmy Wales und Larry Sanger gründen die Online-Enzyklopädie Wikipedia.", "ecke": "G"}, "2027-01-16": {"wt": "Sa", "kl": "leicht", "jahr": "16.1.1864", "y": 1864, "ev": "Österreich und Preußen stellen Dänemark ein 48-Stunden-Ultimatum, kurz darauf beginnt der Deutsch-Dänische Krieg.", "ecke": "C"}, "2027-01-17": {"wt": "So", "kl": "leicht", "jahr": "17.1.1377", "y": 1377, "ev": "Papst Gregor XI. kehrt aus Avignon nach Rom zurück.", "ecke": "C"}, "2027-01-18": {"wt": "Mo", "kl": "knifflig", "jahr": "18.1.1800", "y": 1800, "ev": "Napoleon Bonaparte gründet die Banque de France.", "ecke": "E"}, "2027-01-19": {"wt": "Di", "kl": "leicht", "jahr": "19.1.1853", "y": 1853, "ev": "Giuseppe Verdis Oper „Der Troubadour“ wird in Rom uraufgeführt.", "ecke": "E"}, "2027-01-20": {"wt": "Mi", "kl": "mittel", "jahr": "20.1.2013", "y": 2013, "ev": "In Österreichs erster bundesweiter Volksbefragung stimmt die Mehrheit für die Wehrpflicht.", "ecke": "A"}, "2027-01-21": {"wt": "Do", "kl": "knifflig", "jahr": "21.1.1908", "y": 1908, "ev": "Franz Lehárs Operette „Der Mann mit den drei Frauen“ wird im Theater an der Wien uraufgeführt.", "ecke": "G"}, "2027-01-22": {"wt": "Fr", "kl": "mittel", "jahr": "22.1.1831", "y": 1831, "ev": "Charles Darwin besteht in Cambridge seine Abschlussprüfung.", "ecke": "C"}, "2027-01-23": {"wt": "Sa", "kl": "leicht", "jahr": "23.1.1719", "y": 1719, "ev": "Kaiser Karl VI. erhebt Vaduz und Schellenberg zum Fürstentum Liechtenstein.", "ecke": "A"}, "2027-01-24": {"wt": "So", "kl": "leicht", "jahr": "24.1.1848", "y": 1848, "ev": "Ein Goldfund bei Sutter’s Mill löst den kalifornischen Goldrausch aus.", "ecke": "G"}, "2027-01-25": {"wt": "Mo", "kl": "mittel", "jahr": "25.1.1924", "y": 1924, "ev": "In Chamonix beginnen die ersten Olympischen Winterspiele.", "ecke": "E"}, "2027-01-26": {"wt": "Di", "kl": "leicht", "jahr": "26.1.1871", "y": 1871, "ev": "In London wird die Rugby Football Union gegründet.", "ecke": "C"}, "2027-01-27": {"wt": "Mi", "kl": "leicht", "jahr": "27.1.1756", "y": 1756, "ev": "In Salzburg wird Wolfgang Amadeus Mozart geboren.", "ecke": "G"}, "2027-01-28": {"wt": "Do", "kl": "knifflig", "jahr": "28.1.1810", "y": 1810, "ev": "Andreas Hofer wird auf der Pfandleralm im Passeiertal von den Franzosen gefangen genommen.", "ecke": "E"}, "2027-01-29": {"wt": "Fr", "kl": "mittel", "jahr": "29.1.1964", "y": 1964, "ev": "In Innsbruck werden die IX. Olympischen Winterspiele eröffnet.", "ecke": "C"}, "2027-01-30": {"wt": "Sa", "kl": "leicht", "jahr": "30.1.1649", "y": 1649, "ev": "Englands König Karl I. wird in London hingerichtet.", "ecke": "A"}, "2027-01-31": {"wt": "So", "kl": "leicht", "jahr": "31.1.1958", "y": 1958, "ev": "Mit Explorer 1 starten die USA ihren ersten Satelliten.", "ecke": "E"}};
+const ORDER=['A','B','C','D','E','F','G','H'];
+const POS={A:[1,1],B:[1,3],C:[1,5],D:[3,5],E:[5,5],F:[5,3],G:[5,1],H:[3,1]};
+const TRI={A:['r','u'],B:['r'],C:['r','d'],D:['d'],E:['d','l'],F:['l'],G:['l','u'],H:['u']};
+const OPPOS={oben:[[1,2],[1,4]],rechts:[[2,5],[4,5]],unten:[[5,4],[5,2]],links:[[4,1],[2,1]]};
+const TGT={oben:{rc:[1,6],cls:'rgt',col:false,eqFirst:true},rechts:{rc:[6,5],cls:'bot',col:true,eqFirst:true},
+           unten:{rc:[5,0],cls:'lft',col:false,eqFirst:false},links:{rc:[0,1],cls:'top',col:true,eqFirst:false}};
+const SIDE=[['unten','EFG'],['links','GHA'],['oben','ABC'],['rechts','CDE']];
+const OPS={'x':'×',':':'÷','+':'+','-':'−'};
+const CELLNAME={A:'oben links',B:'oben Mitte',C:'oben rechts',D:'rechts Mitte',E:'unten rechts',F:'unten Mitte',G:'unten links',H:'links Mitte'};
+const WTL={Mo:'Montag',Di:'Dienstag',Mi:'Mittwoch',Do:'Donnerstag',Fr:'Freitag',Sa:'Samstag',So:'Sonntag'};
+const PUZ={};
+ROWS.forEach(r=>{const v=r.split(','), chains={}, sol={};
+  SIDE.forEach(([name,f],i)=>{const q=v.slice(1+i*6,7+i*6);
+    chains[name]={f:f.split(''),o:[OPS[q[1]],OPS[q[3]]],t:+q[5]};
+    f.split('').forEach((k,j)=>sol[k]=+q[j*2])});
+  PUZ[v[0]]={date:v[0],chains,sol}});
+const DATES=Object.keys(PUZ).sort();
+const dayOf=d=>+d.slice(8);
+const evalChain=(a,o1,b,o2,c)=>{
+  const op=(x,o,y)=>o==='+'?x+y:o==='−'?x-y:o==='×'?x*y:x/y;
+  const pt=o=>o==='×'||o==='÷';
+  if(pt(o2)&&!pt(o1)) return op(a,o1,op(b,o2,c));
+  return op(op(a,o1,b),o2,c);
+};
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const INTERN=/[?&]intern=1/.test(location.search);
+
+// ---------- Konfiguration und Backend-Anbindung
+// apiBase: null = nur lokal (localStorage). '' = gleiche Domain wie die Seite. 'https://...' = eigener Server.
+// Zum Testen ueberschreibbar mit ?api=<Adresse> (nur bei http/https). Siehe BACKEND_SPEC.md.
+const CFG=Object.assign({apiBase:null,testId:'jaenner-2027',clientVersion:'2.1',puzzleSet:''},window.ZB_CONFIG||{});
+const _q=new URLSearchParams(location.search);
+const API=_q.has('api')?_q.get('api'):CFG.apiBase;
+// ---------- Zugang nur mit Einladungslink (nur wenn ein Server eingestellt ist)
+// Der Link enthaelt ?i=<Code>. Die Seite merkt sich den Code, entfernt ihn aus der Adresszeile und schickt ihn bei jeder Anfrage mit.
+// Die eigentliche Sperre macht der Server (liefert Seite und Daten nur mit gueltigem Code), siehe BACKEND_SPEC.md.
+let TOKEN=null, BLOCKED=false;
+if(API!==null){
+  const fromUrl=_q.get('i');
+  try{ if(fromUrl){localStorage.setItem('zb-2027-01:invite',fromUrl); _q.delete('i'); history.replaceState(null,'',location.pathname+(_q.toString()?'?'+_q.toString():''))} }catch(e){}
+  TOKEN=fromUrl||(function(){try{return localStorage.getItem('zb-2027-01:invite')}catch(e){return null}})();
+}
+function blockPage(){BLOCKED=true; try{localStorage.removeItem('zb-2027-01:invite')}catch(e){}
+  ['startView','gameView','endView'].forEach(i=>document.getElementById(i).hidden=true); document.getElementById('blockView').hidden=false; closeDlg&&closeDlg()}
+const hdr=()=>Object.assign({'Content-Type':'application/json'},TOKEN?{'X-Invite-Token':TOKEN}:{});
+const uuid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+
+// ---------- Speicher (localStorage, mit Rueckfall auf den Arbeitsspeicher)
+const PRE='zb-2027-01:';
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let data=null, rec=null, sel='A', notesMode=false, marks={}, dlgOpen=false, peek=false, dirty=false;
+// Gruppe aus dem Link (?g=Redaktion), wird gemerkt und mit jedem Datensatz mitgeschickt
+let GROUP=''; { const g=_q.get('g'); if(g){GROUP=g.slice(0,40); LS.set(PRE+'group',GROUP)} else GROUP=LS.get(PRE+'group')||'' }
+const userKey=n=>PRE+'u:'+n.trim().toLowerCase();
+function save(){ if(data){LS.set(userKey(data.name),JSON.stringify(data)); dirty=true} }
+function newRec(date){return{date,startIso:new Date().toISOString(),endIso:'',sec:0,status:'laeuft',grund:'',hintsLeft:3,rev:0,
+  val:{},notes:{},hint:{},fb:{},first:null,firstSec:null,order:[],noteCells:[],
+  m:{digits:0,over:0,del:0,noteClicks:0,dup:0,checks:0,hints:0,restarts:0,besuche:0,wechsel:0}}}
+
+// ---------- Sync mit dem Backend (Ausgangskorb, idempotent, offline-sicher)
+// Jeder Eintrag hat eine feste ID bzw. Schluessel (Teilnehmer-ID, Datum), der Server darf ihn mehrfach erhalten.
+let outbox=[]; try{outbox=JSON.parse(LS.get(PRE+'outbox')||'[]')}catch(e){}
+const sync={ok:0,err:0,last:'-',busy:false,timer:null};
+const persistOutbox=()=>LS.set(PRE+'outbox',JSON.stringify(outbox));
+// Tabellen-Modus (sheetUrl): nur Rätselstaende gehen als einfache Textanfrage an ein Google-Apps-Script, das sie in eine Tabelle schreibt.
+const SHEET=CFG.sheetUrl||null;
+const SYNC=API!==null||!!SHEET;
+function sendReq(it,keep){
+  if(SHEET) return fetch(SHEET,{method:'POST',body:JSON.stringify(it.sheet),keepalive:!!keep});   // keine eigenen Kopfzeilen, dann braucht Google keine Vorabfrage
+  return fetch(API+it.url,{method:it.method,headers:hdr(),body:JSON.stringify(it.body),keepalive:!!keep});
+}
+function enqueue(it){
+  if(!SYNC||(SHEET&&it.kind!=='put')) return;
+  if(it.kind==='put') outbox=outbox.filter(o=>!(o.kind==='put'&&o.url===it.url));   // nur der neueste Stand je Rätsel
+  outbox.push(it); persistOutbox(); flushSoon();
+}
+function flushSoon(){clearTimeout(sync.timer); sync.timer=setTimeout(flush,800)}
+async function flush(){
+  if(!SYNC||sync.busy||!outbox.length){updSync();return}
+  sync.busy=true;
+  try{
+    while(outbox.length){
+      const it=outbox[0];
+      const res=await sendReq(it);
+      if(SHEET){   // Google antwortet mit {"ok":true}; alles andere gilt als nicht angekommen (nach 20 Versuchen wird der Eintrag verworfen)
+        const j=await res.json().catch(()=>null);
+        if(!j||!j.ok){ it.tries=(it.tries||0)+1; if(it.tries>=20){outbox.shift(); sync.err++} persistOutbox(); throw new Error('Tabelle antwortet nicht') }
+        outbox.shift(); persistOutbox(); sync.ok++; continue;
+      }
+      if(res.status===401||res.status===403){blockPage(); throw new Error('Einladung ungueltig')}
+      if(res.status>=500||res.status===429) throw new Error('HTTP '+res.status);
+      outbox.shift(); persistOutbox(); res.ok?sync.ok++:sync.err++;   // 4xx: Eintrag verwerfen, Fehler zaehlen
+    }
+    sync.last='ok';
+  }catch(e){ sync.last='Fehler, neuer Versuch folgt' }
+  sync.busy=false; updSync();
+}
+function flushOnLeave(){ if(!SYNC) return; outbox.forEach(it=>{try{sendReq(it,true)}catch(e){}}) }
+function updSync(){const el=document.getElementById('syncInfo'); if(el) el.textContent=!SYNC?'Speicherort: nur dieser Browser (kein Server eingestellt).':`${SHEET?'Google-Tabelle':'Server: '+(API||'gleiche Domain')} · ${outbox.length} ungesendet · ${sync.ok} gesendet · Status: ${sync.last}`}
+function pushRec(){
+  if(!SYNC||!data||!rec) return; rec.rev++;
+  const summary=rowFor(data,rec);
+  enqueue({kind:'put',method:'PUT',url:`/api/v1/participants/${data.pid}/puzzles/${rec.date}`,
+    sheet:{action:'upsert',testId:CFG.testId,row:Object.assign({},summary,{rev:rec.rev,aktualisiert:new Date().toISOString()})},
+    body:{rev:rec.rev,testId:CFG.testId,puzzleSet:CFG.puzzleSet,summary,
+          state:{val:rec.val,notes:rec.notes,hint:rec.hint,hintsLeft:rec.hintsLeft,order:rec.order,noteCells:rec.noteCells,fb:rec.fb}}});
+  dirty=false;
+}
+function pushEvent(type,extra){
+  if(!SYNC||SHEET||!data) return;
+  enqueue({kind:'ev',method:'POST',url:'/api/v1/events',body:{events:[{id:uuid(),pid:data.pid,testId:CFG.testId,date:rec?rec.date:null,type,t:new Date().toISOString(),sec:rec?rec.sec:null,data:extra||{}}]}});
+}
+setInterval(()=>{ if(dirty&&rec) pushRec(); flush() },10000);
+window.addEventListener('pagehide',()=>{ if(dirty&&rec) pushRec(); flushOnLeave() });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(dirty&&rec) pushRec(); flush() } });
+const finished=r=>r&&r.status!=='laeuft';
+const rated=r=>r&&r.fb&&r.fb.schwer&&r.fb.spass;
+function nextOpen(after){
+  const i0=after?DATES.indexOf(after):-1;
+  for(let k=1;k<=DATES.length;k++){const d=DATES[(i0+k+DATES.length)%DATES.length]; if(!finished(data.recs[d])) return d}
+  return null;
+}
+
+// ---------- Startseite
+const nameIn=document.getElementById('nameIn'), goBtn=document.getElementById('go');
+nameIn.value=LS.get(PRE+'lastname')||'';
+const updGo=()=>{goBtn.disabled=!nameIn.value.trim()};
+nameIn.oninput=updGo; updGo();
+nameIn.onkeydown=e=>{if(e.key==='Enter'&&!goBtn.disabled) goBtn.click()};
+goBtn.onclick=()=>{
+  const n=nameIn.value.trim(); if(!n||BLOCKED) return;
+  LS.set(PRE+'lastname',n);
+  let names=[]; try{names=JSON.parse(LS.get(PRE+'names')||'[]')}catch(e){}
+  if(!names.some(x=>x.toLowerCase()===n.toLowerCase())){names.push(n); LS.set(PRE+'names',JSON.stringify(names))}
+  data=null; try{data=JSON.parse(LS.get(userKey(n)))}catch(e){}
+  if(!data||!data.recs) data={name:n,recs:{},cur:null};
+  if(!data.pid) data.pid=uuid();
+  save(); rec=null;
+  enqueue({kind:'reg',method:'POST',url:'/api/v1/participants',body:{id:data.pid,name:data.name,testId:CFG.testId,clientVersion:CFG.clientVersion,puzzleSet:CFG.puzzleSet,
+    createdAt:new Date().toISOString(),client:{lang:navigator.language,w:innerWidth,h:innerHeight,tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||''),touch:'ontouchstart' in window}}});
+  pushEvent('session_start',{});
+  document.getElementById('startView').hidden=true;
+  document.getElementById('who').textContent=n;
+  enterGame();
+};
+// Testleitung: Dreifachklick auf den Titel oder ?intern=1
+let clicks=0; document.getElementById('bigTitle').onclick=()=>{clicks++; setTimeout(()=>clicks=0,700); if(clicks>=3) document.getElementById('admin').hidden=false};
+if(INTERN) document.getElementById('admin').hidden=false;
+
+// ---------- Spiel betreten
+function enterGame(){
+  let d=data.cur&&data.recs[data.cur]?data.cur:null;
+  if(d&&finished(data.recs[d])&&rated(data.recs[d])) d=nextOpen(d);
+  if(!d) d=nextOpen(null);
+  if(!d){showEnd();return}
+  startPuzzle(d);
+}
+function startPuzzle(d){
+  data.cur=d; const neu=!data.recs[d]; rec=data.recs[d]||(data.recs[d]=newRec(d)); sel='A'; marks={}; notesMode=false; peek=false;
+  document.getElementById('endView').hidden=true; document.getElementById('gameView').hidden=false;
+  closeCal(); closeDlg(); msg(''); buildBoard();
+  if(!finished(rec)){rec.m.besuche=(rec.m.besuche||0)+1; pushEvent(neu?'puzzle_start':'puzzle_resume',{besuch:rec.m.besuche}); pushRec()}   // Eintrag "begonnen"
+  if(finished(rec)) ORDER.forEach(k=>marks[k]='right');
+  render(); save();
+  if(finished(rec)){ if(!rated(rec)) openResult(); else {pushEvent('puzzle_view',{}); openView()} }   // beendetes Rätsel: Lösung im Spielfeld, Ereignis im Popup
+}
+function leavePuzzle(){   // Wechsel ueber den Kalender: Rätsel bleibt offen, Zeit steht
+  if(!rec||finished(rec)) return;
+  rec.m.wechsel=(rec.m.wechsel||0)+1; pushEvent('puzzle_pause',{sek:rec.sec}); pushRec(); save();
+}
+function showEnd(){
+  document.getElementById('gameView').hidden=true; document.getElementById('endView').hidden=false; closeDlg();
+}
+
+// ---------- Spielfeld
+function buildBoard(){
+  const b=document.getElementById('board'); b.innerHTML='';
+  const place=(el,r,c)=>{el.style.gridRow=r+1;el.style.gridColumn=c+1;b.appendChild(el)};
+  for(const k of ORDER){
+    const el=document.createElement('button'); el.className='cell'; el.id='cell'+k;
+    el.onclick=()=>{sel=k;render()}; place(el,...POS[k]);
+  }
+  for(const [name,ch] of Object.entries(PUZ[rec.date].chains)){
+    OPPOS[name].forEach((rc,i)=>{const s=document.createElement('span');s.className='op';s.textContent=ch.o[i];place(s,...rc)});
+    const t=document.createElement('span'); const T=TGT[name];
+    t.className='tgt '+T.cls+(T.col?' col':''); t.id='tgt-'+name; place(t,...T.rc);
+  }
+}
+function render(){
+  if(!rec) return;
+  const P=PUZ[rec.date], I=INFO[rec.date]||{}, over=finished(rec);
+  const counts={}; for(const k of ORDER){const v=rec.val[k]; if(v) counts[v]=(counts[v]||0)+1}
+  for(const k of ORDER){
+    const el=document.getElementById('cell'+k), v=rec.val[k];
+    el.className='cell'+(sel===k&&!over?' sel':'')+(v&&counts[v]>1?' dup':'')+(rec.hint[k]?' hint':'')+(marks[k]?' '+marks[k]:'');
+    const tris=TRI[k].map(d=>`<i class="tri ${d}"></i>`).join('');
+    if(v) el.innerHTML=`<span class="v">${v}</span>`+tris;
+    else{const n=rec.notes[k]||[]; el.innerHTML='<span class="notes">'+[1,2,3,4,5,6,7,8,9].map(d=>`<span>${n.includes(d)?d:''}</span>`).join('')+'</span>'+tris}
+    el.setAttribute('aria-label','Feld '+k.toLowerCase()+(v?', '+v:', leer'));
+    el.disabled=over;
+  }
+  for(const [name,ch] of Object.entries(P.chains)){
+    const t=document.getElementById('tgt-'+name), T=TGT[name];
+    const num=`<b>${ch.t}</b>`;
+    t.innerHTML=T.eqFirst?`<span>=</span>${num}`:`${num}<span>=</span>`;
+  }
+  document.querySelectorAll('.key[data-d]').forEach(k=>{k.classList.toggle('used',!!counts[k.dataset.d]); k.disabled=over});
+  document.getElementById('hints').textContent='💡'.repeat(rec.hintsLeft)||'–';
+  document.getElementById('hint').disabled=rec.hintsLeft===0||over;
+  document.getElementById('check').disabled=over;
+  const view=over&&rated(rec);   // beendetes, bewertetes Rätsel: nur ansehen
+  document.getElementById('reset').textContent=view?'Ereignis anzeigen':'Neu starten';
+  document.getElementById('giveup').textContent=view?'Nächstes offenes Rätsel':'Aufgeben und Lösung anzeigen';
+  document.getElementById('reset').disabled=over&&!view;
+  document.getElementById('giveup').disabled=over&&(!view||!nextOpen(rec.date));
+  document.getElementById('timer').textContent=fmt(rec.sec);
+  document.getElementById('mNormal').setAttribute('aria-pressed',!notesMode);
+  document.getElementById('mNotes').setAttribute('aria-pressed',notesMode);
+  document.getElementById('calLabel').textContent=`${WTL[I.wt]}, ${dayOf(rec.date)}. Jänner 2027`;
+  const ii=document.getElementById('internInfo'); ii.hidden=!INTERN; ii.textContent=`intern: ${I.kl} · Jahr ${I.jahr} · Einstieg ${I.ecke}`;
+  save();
+}
+function msg(t,c){const m=document.getElementById('msg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+
+// ---------- Eingabe und Messwerte
+function input(d){
+  if(!rec||finished(rec)||dlgOpen||!sel||rec.hint[sel]) return;
+  delete marks[sel]; const m=rec.m;
+  if(notesMode&&d){
+    const n=rec.notes[sel]||(rec.notes[sel]=[]); const i=n.indexOf(d); i<0?n.push(d):n.splice(i,1);
+    m.noteClicks++; if(!rec.noteCells.includes(sel)) rec.noteCells.push(sel); render(); return;
+  }
+  if(d){
+    m.digits++;
+    if(rec.val[sel]&&rec.val[sel]!==d) m.over++;
+    if(ORDER.some(k=>k!==sel&&rec.val[k]===d)) m.dup++;
+    if(rec.first===null){rec.first=sel; rec.firstSec=rec.sec}
+    if(!rec.order.includes(sel)&&rec.order.length<8) rec.order.push(sel);
+    rec.val[sel]=d; rec.notes[sel]=[];
+  } else {
+    if(rec.val[sel]){delete rec.val[sel]; m.del++} else rec.notes[sel]=[];
+  }
+  msg(''); render(); checkWin();
+}
+function checkWin(){
+  const P=PUZ[rec.date], full=ORDER.every(k=>rec.val[k]);
+  const distinct=new Set(Object.values(rec.val)).size===8;
+  const okAll=full&&distinct&&Object.values(P.chains).every(ch=>Math.abs(evalChain(rec.val[ch.f[0]],ch.o[0],rec.val[ch.f[1]],ch.o[1],rec.val[ch.f[2]])-ch.t)<1e-9);
+  if(okAll){ORDER.forEach(k=>marks[k]='right'); finish('geloest','')}
+}
+function check(){
+  if(finished(rec)||dlgOpen) return; rec.m.checks++; let wrong=0, filled=0; const P=PUZ[rec.date];
+  for(const k of ORDER){ if(!rec.val[k]) continue; filled++; marks[k]=rec.val[k]===P.sol[k]?'right':'wrong'; if(marks[k]==='wrong') wrong++ }
+  render();
+  msg(!filled?'Noch nichts eingetragen.':wrong?wrong+' Feld'+(wrong>1?'er':'')+' stimmt nicht.':'Alles richtig bisher.',wrong?'bad':'good');
+  const r=rec; setTimeout(()=>{if(r!==rec||finished(rec)) return; marks={}; render()},1800);
+}
+function hint(){
+  if(!rec.hintsLeft||finished(rec)||dlgOpen) return; const P=PUZ[rec.date];
+  const open=ORDER.filter(k=>rec.val[k]!==P.sol[k]); if(!open.length) return;
+  const k=open.includes(sel)?sel:open[0];
+  for(const o of ORDER) if(o!==k&&rec.val[o]===P.sol[k]&&!rec.hint[o]) delete rec.val[o];
+  rec.val[k]=P.sol[k]; rec.hint[k]=true; rec.hintsLeft--; rec.m.hints++; sel=k; render(); checkWin();
+}
+function restart(){
+  rec.val={}; rec.notes={}; rec.hint={}; rec.m.restarts++; marks={}; sel='A'; msg(''); render();
+}
+function finish(status,grund){
+  if(finished(rec)) return;
+  rec.status=status; rec.grund=grund||''; rec.endIso=new Date().toISOString();
+  if(status==='aufgegeben'){const P=PUZ[rec.date]; ORDER.forEach(k=>{rec.val[k]=P.sol[k]; marks[k]='right'}); rec.notes={}}
+  pushEvent('puzzle_'+status,{grund:rec.grund,sek:rec.sec}); pushRec();
+  save(); render(); const r=rec;
+  setTimeout(()=>{if(r===rec&&finished(rec)&&!rated(rec)) openResult()}, status==='geloest'?700:350);
+}
+
+// ---------- Popups
+const ov=document.getElementById('ov'), dlg=document.getElementById('dlg');
+function openDlg(){ov.hidden=false; dlgOpen=true; dlg.scrollTop=0}
+function closeDlg(){ov.hidden=true; dlgOpen=false; document.getElementById('peekBar').hidden=true}
+function confirmDlg(text,yes,no,onYes){
+  dlg.innerHTML=''; const p=document.createElement('h2'); p.textContent=text; dlg.appendChild(p);
+  const row=document.createElement('div'); row.className='row'; row.style.flexDirection='column';
+  const b1=document.createElement('button'); b1.className='btn dark'; b1.textContent=yes;
+  const b2=document.createElement('button'); b2.className='btn'; b2.textContent=no;
+  b1.onclick=()=>{closeDlg(); onYes()}; b2.onclick=closeDlg; row.append(b1,b2); dlg.appendChild(row); openDlg(); b2.focus();
+}
+function openResult(){
+  const I=INFO[rec.date]||{}, P=PUZ[rec.date], solved=rec.status==='geloest'; dlg.innerHTML='';
+  const h=document.createElement('h2'); h.textContent=solved?'Gelöst!':'Aufgegeben'; dlg.appendChild(h);
+  const s=document.createElement('p'); s.className='stat';
+  s.textContent=solved?`Zeit: ${fmt(rec.sec)}`+(rec.m.hints?` · ${rec.m.hints} Hinweis${rec.m.hints>1?'e':''}`:''):'Die Lösung siehst du im Spielfeld.'; dlg.appendChild(s);
+  const e=document.createElement('div'); e.className='event';
+  const sm=document.createElement('small'); sm.textContent=`${dayOf(rec.date)}. Jänner ${I.y}`; const ep=document.createElement('p'); ep.textContent=I.ev||'';
+  e.append(sm,ep); dlg.appendChild(e);
+  const Q=[['schwer','Wie schwer fandest du dieses Rätsel?','sehr leicht','sehr schwer'],['spass','Wie viel Spaß hat es gemacht?','kein Spaß','sehr viel Spaß']];
+  const btn=document.createElement('button'); btn.className='btn dark'; btn.id='next';
+  const upd=()=>{btn.disabled=!rated(rec)};
+  Q.forEach(([key,text,lo,hi])=>{
+    const q=document.createElement('div'); q.className='q'; const b=document.createElement('b'); b.textContent=text; q.appendChild(b);
+    const sc=document.createElement('div'); sc.className='scale';
+    [1,2,3,4,5].forEach(v=>{const c=document.createElement('button'); c.className='chip'; c.textContent=v; c.setAttribute('aria-pressed',rec.fb[key]===v);
+      c.onclick=()=>{rec.fb[key]=v; sc.querySelectorAll('.chip').forEach((x,i)=>x.setAttribute('aria-pressed',i+1===v)); upd(); save(); pushEvent('rating',{frage:key,wert:v}); if(rated(rec)) pushRec()}; sc.appendChild(c)});
+    const en=document.createElement('div'); en.className='ends'; en.innerHTML=`<span>${lo}</span><span>${hi}</span>`;
+    q.append(sc,en); dlg.appendChild(q);
+  });
+  const last=!DATES.some(d=>d!==rec.date&&!finished(data.recs[d]));
+  btn.textContent=last?'Abschließen':'Weiter zum nächsten Spiel'; upd();
+  btn.onclick=()=>{ if(!rated(rec)) return; const t=nextOpen(rec.date); closeDlg(); t?startPuzzle(t):(save(),showEnd()) };
+  dlg.appendChild(btn);
+  if(!solved){const l=document.createElement('button'); l.className='linkbtn'; l.textContent='Lösung im Spielfeld ansehen';
+    l.onclick=()=>{ov.hidden=true; dlgOpen=false; peek=true; document.getElementById('peekBar').hidden=false}; dlg.appendChild(l)}
+  openDlg();
+}
+function openView(){   // beendetes Rätsel ansehen: Ergebnis, Ereignis, eigene Bewertung
+  const I=INFO[rec.date]||{}, solved=rec.status==='geloest'; dlg.innerHTML='';
+  const h=document.createElement('h2'); h.textContent=solved?'Gelöst':'Aufgegeben'; dlg.appendChild(h);
+  const s=document.createElement('p'); s.className='stat';
+  s.textContent=(solved?`Zeit: ${fmt(rec.sec)}`+(rec.m.hints?` · ${rec.m.hints} Hinweis${rec.m.hints>1?'e':''}`:''):'Die Lösung siehst du im Spielfeld.')+` · Deine Bewertung: schwer ${rec.fb.schwer}, Spaß ${rec.fb.spass}`;
+  dlg.appendChild(s);
+  const e=document.createElement('div'); e.className='event';
+  const sm=document.createElement('small'); sm.textContent=`${dayOf(rec.date)}. Jänner ${I.y}`; const ep=document.createElement('p'); ep.textContent=I.ev||'';
+  e.append(sm,ep); dlg.appendChild(e);
+  const b=document.createElement('button'); b.className='btn dark'; b.textContent='Schließen'; b.onclick=closeDlg; dlg.appendChild(b);
+  openDlg(); b.focus();
+}
+document.getElementById('peekBack').onclick=()=>{document.getElementById('peekBar').hidden=true; openResult()};
+
+// ---------- Kalender
+const calBtn=document.getElementById('calBtn'), cal=document.getElementById('cal');
+function closeCal(){cal.hidden=true; calBtn.setAttribute('aria-expanded','false')}
+const ICON_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="6" width="2.4" height="12" rx="1.2" fill="currentColor"/><path d="M10.5 6.5v11l8.5-5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const ICON_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><rect x="4.5" y="4.5" width="15" height="15" rx="3.5" transform="rotate(45 12 12)"/></g><path d="M8.6 12.4l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function buildCal(){
+  cal.innerHTML='<div class="calsel"><select disabled aria-label="Jahr"><option>2027</option></select><select disabled aria-label="Monat"><option>Jänner</option></select></div>';
+  const g=document.createElement('div'); g.className='cgrid';
+  ['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(w=>{const i=document.createElement('i'); i.textContent=w; g.appendChild(i)});
+  const off=(new Date(2027,0,1).getDay()+6)%7; for(let i=0;i<off;i++) g.appendChild(document.createElement('span'));
+  DATES.forEach(d=>{
+    const r=data.recs[d], cur=d===rec.date, st=r&&r.status==='geloest'?'ok':r&&r.status==='aufgegeben'?'gu':r?'begun':'open';
+    const wrap=document.createElement('div'); wrap.className='cd'+(cur?' curd':'');
+    const b=document.createElement('button'); b.className='cday '+st+(cur?' cur':''); b.innerHTML=st==='ok'?ICON_OK:st==='gu'?ICON_X:st==='begun'?ICON_PLAY:'';
+    b.disabled=cur;
+    b.setAttribute('aria-label',dayOf(d)+'. Jänner'+({ok:', gelöst',gu:', aufgegeben',begun:', begonnen',open:', nicht gestartet'}[st]));
+    b.onclick=()=>{ if(dlgOpen||peek) return; closeCal(); leavePuzzle(); startPuzzle(d) };
+    const n=document.createElement('span'); n.textContent=dayOf(d); wrap.append(b,n); g.appendChild(wrap);
+  });
+  cal.appendChild(g);
+}
+calBtn.onclick=e=>{e.stopPropagation(); if(dlgOpen||peek||!rec) return; if(cal.hidden){buildCal(); cal.hidden=false; calBtn.setAttribute('aria-expanded','true')} else closeCal()};
+document.addEventListener('click',e=>{if(!cal.hidden&&!cal.contains(e.target)) closeCal()});
+
+// ---------- Buttons, Tastatur, Zeit
+const pad=document.getElementById('pad');
+for(let d=1;d<=9;d++){const k=document.createElement('button');k.className='key';k.textContent=d;k.dataset.d=d;k.onclick=()=>input(d);pad.appendChild(k)}
+const del=document.createElement('button');del.className='key del';del.textContent='⌫';del.setAttribute('aria-label','Löschen');del.onclick=()=>input(0);pad.appendChild(del);
+document.getElementById('check').onclick=check;
+document.getElementById('hint').onclick=hint;
+document.getElementById('mNormal').onclick=()=>{notesMode=false;render()};
+document.getElementById('mNotes').onclick=()=>{notesMode=true;render()};
+document.getElementById('reset').onclick=()=>{ if(dlgOpen) return; if(finished(rec)){ if(rated(rec)) openView(); return }
+  confirmDlg('Alle Eingaben löschen und dieses Rätsel neu beginnen? Die Zeit läuft weiter.','Ja, neu starten','Nein, weiterspielen',restart) };
+document.getElementById('viewAll').onclick=()=>startPuzzle(DATES[0]);
+document.getElementById('giveup').onclick=()=>{ if(dlgOpen) return; if(finished(rec)){ const t=rated(rec)&&nextOpen(rec.date); if(t) startPuzzle(t); return }
+  confirmDlg('Wirklich aufgeben und die Lösung anzeigen?','Ja, aufgeben','Nein, weiterspielen',()=>finish('aufgegeben','knopf')) };
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeCal(); return}
+  if(!rec||document.getElementById('gameView').hidden||dlgOpen||peek||e.target.tagName==='INPUT') return;
+  if(/^[1-9]$/.test(e.key)){input(+e.key);e.preventDefault()}
+  else if(e.key==='Backspace'||e.key==='Delete'){input(0);e.preventDefault()}
+  else if(e.key==='n'||e.key==='N'){notesMode=!notesMode;render()}
+  else if(e.key==='ArrowRight'||e.key==='ArrowDown'){sel=ORDER[(ORDER.indexOf(sel)+1)%8];render();e.preventDefault()}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){sel=ORDER[(ORDER.indexOf(sel)+7)%8];render();e.preventDefault()}
+});
+setInterval(()=>{ if(rec&&!finished(rec)&&!dlgOpen&&!document.hidden&&!document.getElementById('gameView').hidden){
+  rec.sec++; document.getElementById('timer').textContent=fmt(rec.sec); if(rec.sec%5===0) save()} },1000);
+
+// ---------- Export fuer die Testleitung
+function allData(){
+  let names=[]; try{names=JSON.parse(LS.get(PRE+'names')||'[]')}catch(e){}
+  const out=[]; for(const n of names){let d=null; try{d=JSON.parse(LS.get(userKey(n)))}catch(e){} if(data&&data.name.toLowerCase()===n.toLowerCase()) d=data; if(d) out.push(d)}
+  if(data&&!out.includes(data)&&!out.some(d=>d.name.toLowerCase()===data.name.toLowerCase())) out.push(data);
+  return out;
+}
+// Eine Zeile pro Teilnehmer und Rätsel. Dieselbe Struktur geht als "summary" an den Server.
+function rowFor(d,r){
+  const i=INFO[r.date]||{}, m=r.m||{};
+  return{testperson:d.name,gruppe:GROUP,teilnehmer_id:d.pid||'',datum:r.date,klasse:i.kl,jahr_im_raetsel:i.jahr,
+    status:r.status==='laeuft'?'begonnen':r.status,aufgabe_ueber:r.grund||'',sekunden:r.sec,sek_bis_erste_eingabe:r.firstSec??'',
+    schwer_1_5:r.fb.schwer??'',spass_1_5:r.fb.spass??'',
+    start_feld:r.first??'',start_lage:r.first?CELLNAME[r.first]:'',start_ist_einstieg:r.first?(r.first===i.ecke?1:0):'',erste_felder:(r.order||[]).join(''),
+    ziffern_eingaben:m.digits||0,ueberschrieben:m.over||0,geloescht:m.del||0,verworfen_gesamt:(m.over||0)+(m.del||0),doppelte_ziffern:m.dup||0,
+    notiz_klicks:m.noteClicks||0,notiz_felder:(r.noteCells||[]).length,pruefungen:m.checks||0,hinweise:m.hints||0,neustarts:m.restarts||0,
+    besuche:m.besuche||0,wechsel:m.wechsel||0,beginn:r.startIso,ende:r.endIso||''};
+}
+function csvText(){
+  const clean=s=>String(s).replace(/[;\n\r]/g,' '); let head=null; const out=[];
+  for(const d of allData()) for(const date of DATES){const r=d.recs[date]; if(!r) continue; const row=rowFor(d,r);
+    if(!head){head=Object.keys(row); out.push(head.join(';'))}
+    out.push(head.map(k=>clean(row[k])).join(';'))}
+  return head?out.join('\n'):'Noch keine Daten.';
+}
+// Einladung pruefen: ohne Code sofort sperren, sonst beim Server nachfragen (bei Netzfehler weitermachen)
+if(API!==null){
+  if(!TOKEN) blockPage();
+  else fetch(API+'/api/v1/invite',{headers:hdr()}).then(r=>{ if(r.status===401||r.status===403||r.status===404) blockPage() }).catch(()=>{});
+}
+document.getElementById('syncNow').onclick=()=>{ if(dirty&&rec) pushRec(); flush() };
+updSync();
+document.getElementById('exCopy').onclick=()=>{const t=csvText(), a=document.getElementById('exTxt'); a.value=t; a.hidden=false; a.select(); try{navigator.clipboard.writeText(t)}catch(e){}};
+document.getElementById('exDl').onclick=()=>{const b=new Blob(['﻿'+csvText()],{type:'text/csv'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download='zahlen-bitte-test-jaenner-2027.csv'; a.click()};
+</script>
